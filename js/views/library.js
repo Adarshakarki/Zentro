@@ -41,14 +41,13 @@ export function LibraryView(onCard) {
     items.forEach((r) => {
       const poster = r.poster ? img(r.poster, 'w342') : null;
 
-      const pKey = progress.getKey(
-        r.id,
-        r.type,
-        r.season_number,
-        r.episode_number
-      );
+      // for shows, use the episode you watched last
+      const last = r.type === 'tv' ? progress.latestTv(r.id) : null;
+      const pKey = last ? last.key : progress.getKey(r.id, r.type);
       const prog = progress.get(pKey);
       const tLabel = progress.label(pKey);
+      const kind =
+        r.type === 'tv' ? (last ? `S${last.s} E${last.e}` : 'Series') : 'Film';
 
       const card = mk('div', 'card lib-card');
       card.innerHTML = `
@@ -61,7 +60,7 @@ export function LibraryView(onCard) {
         <div class="card-body">
           <div class="card-title">${r.title}</div>
           <div class="card-foot">
-            <span class="card-year">${r.type === 'tv' ? 'Series' : 'Film'}</span>
+            <span class="card-year">${kind}</span>
             ${prog && tLabel ? `<span class="card-time-left">${tLabel}</span>` : ''}
           </div>
         </div>`;

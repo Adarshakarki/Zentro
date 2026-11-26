@@ -67,7 +67,9 @@ export const history = {
   },
   get: () => getCache('history', []).filter((x) => x.title && x.id),
   remove(id, t) {
-    const filtered = getCache('history', []).filter((x) => !(x.id === id && x.type === t));
+    const filtered = getCache('history', []).filter(
+      (x) => !(x.id === id && x.type === t)
+    );
     memCache.history = filtered;
     save(K.history, filtered);
   },
@@ -98,7 +100,8 @@ export const watchlist = {
     save(K.watchlist, w);
     return !exists;
   },
-  has: (id, t) => getCache('watchlist', []).some((x) => x.id === id && x.type === t),
+  has: (id, t) =>
+    getCache('watchlist', []).some((x) => x.id === id && x.type === t),
   get: () => getCache('watchlist', []).filter((x) => x.title && x.id),
   clear() {
     memCache.watchlist = [];
@@ -113,7 +116,7 @@ export const progress = {
   },
   set(key, { t, d, p }) {
     const all = getCache('progress', {});
-    all[key] = { t, d, p };
+    all[key] = { t, d, p, u: Date.now() };
     memCache.progress = all;
 
     if (!progressSaveTimeout) {
@@ -125,6 +128,17 @@ export const progress = {
   },
   get(key) {
     return getCache('progress', {})[key] || null;
+  },
+  latestTv(id) {
+    const prefix = `tv_${id}_`;
+    let best = null;
+    for (const [k, v] of Object.entries(getCache('progress', {}))) {
+      if (k.startsWith(prefix) && (!best || (v.u || 0) > (best.v.u || 0))) {
+        best = { k, v };
+      }
+    }
+    const m = best?.k.match(/_s(\d+)_e(\d+)$/);
+    return m ? { key: best.k, s: +m[1], e: +m[2] } : null;
   },
   label(key) {
     const s = this.get(key);

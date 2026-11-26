@@ -1,6 +1,12 @@
 :root {
   --bg: #0c0e0d;
-  --bg-gradient: radial-gradient(circle at 50% -20%, rgba(150, 167, 141, 0.12) 0%, rgba(12, 14, 13, 0) 60%), #0c0e0d;
+  --bg-gradient:
+    radial-gradient(
+      circle at 50% -20%,
+      rgba(150, 167, 141, 0.12) 0%,
+      rgba(12, 14, 13, 0) 60%
+    ),
+    #0c0e0d;
   --surface: #141715;
   --surface-glass: rgba(20, 23, 21, 0.8);
   --surface2: #1b1f1c;
@@ -11,10 +17,10 @@
   --text: #f4f6f4;
   --text2: #9ea89f;
   --muted: #626b64;
-  --accent: #96A78D;
+  --accent: #96a78d;
   --accent-d: #7e8f75;
   --accent-rgb: 150, 167, 141;
-  --accent-gradient: linear-gradient(135deg, #96A78D 0%, #7d8e75 100%);
+  --accent-gradient: linear-gradient(135deg, #96a78d 0%, #7d8e75 100%);
   --accent-glow: 0 0 24px rgba(150, 167, 141, 0.35);
   --danger: #e63946;
   --live: #e63946;
@@ -47,7 +53,13 @@ html {
 }
 
 body {
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'Outfit',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   background: var(--bg-gradient);
   background-attachment: fixed;
   color: var(--text);

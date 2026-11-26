@@ -5,7 +5,11 @@ import { LibraryView } from './views/library.js';
 import { LiveView } from './views/live.js';
 import { Empty } from './components.js';
 import { icon } from './icons.js';
-import { openMoviePlayer, openEpisodePlayer, closeExistingPlayer } from './player.js';
+import {
+  openMoviePlayer,
+  openEpisodePlayer,
+  closeExistingPlayer,
+} from './player.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('mainNav');
@@ -55,10 +59,12 @@ function setNav(page) {
 }
 
 let currentViewel = null;
-function mount(el) {
+let mountedKey = '';
+function mount(el, key = '') {
   if (currentViewel && currentViewel._stop) currentViewel._stop();
   if (currentViewel) currentViewel.remove();
   currentViewel = el;
+  mountedKey = key;
   app.innerHTML = '';
   app.appendChild(el);
   window.scrollTo(0, 0);
@@ -86,106 +92,95 @@ document.querySelectorAll('.browse-item').forEach((btn) => {
   btn.addEventListener('click', () => {
     closeBrowse();
     const target = btn.dataset.go;
-    if (target === 'live') {
-      go('live');
-      return;
-    }
-    if (target === 'movies') {
-      go('browse', { type: 'movie' });
-      return;
-    }
-    if (target === 'series') {
-      go('browse', { type: 'tv' });
-      return;
-    }
+    if (target === 'live') go('live');
+    else if (target === 'movies') go('browse', { type: 'movie' });
+    else if (target === 'series') go('browse', { type: 'tv' });
   });
 });
 
-async function go(page, payload = {}) {
+const itemCache = new Map();
+const back = () =>
+  window.history.length > 1 ? window.history.back() : go('home');
+
+function go(page, payload = {}) {
+  let hash = '#/';
+  if (page === 'detail') {
+    itemCache.set(`${payload.type}_${payload.item.id}`, payload.item);
+    hash = `#/${payload.type}/${payload.item.id}`;
+  } else if (page === 'browse') hash = `#/browse/${payload.type}`;
+  else if (page === 'search')
+    hash = `#/search/${encodeURIComponent(payload.query)}`;
+  else if (page === 'library') hash = '#/library';
+  else if (page === 'live') hash = '#/live';
+
+  const cur = window.location.hash || '#/';
+  if (cur === hash) return route();
+
+  if (cur.startsWith('#/search') && (page === 'search' || page === 'home')) {
+    window.location.replace(hash);
+  } else {
+    window.location.hash = hash;
+  }
+}
+
+async function mountDetail(item, type) {
+  const el = await DetailView(item, type, back, (i, t) =>
+    go('detail', { item: i, type: t })
+  );
+  mount(el, `${type}_${item.id}`);
+}
+
+async function render(page, p = {}) {
+  app.dataset.page = page;
   setNav(page);
   try {
     switch (page) {
       case 'home':
-        window.location.hash = '#/';
         mount(
           await HomeView(
             (item, type, playNow) => {
-              if (playNow) {
-                if (type === 'movie') openMoviePlayer(item);
-                else openEpisodePlayer(item.id, 1, 1);
-              } else {
-                go('detail', { item, type });
-              }
+              if (!playNow) return go('detail', { item, type });
+              if (type === 'movie') openMoviePlayer(item);
+              else openEpisodePlayer(item.id, 1, 1, item);
             },
             () => go('live')
           )
         );
         break;
 
-      case 'detail': {
-        const { item, type } = payload;
-        window.location.hash = `#/${type}/${item.id}`;
-        mount(
-          await DetailView(
-            item,
-            type,
-            () => window.history.back(),
-            () => go('home'),
-            (i, t) => go('detail', { item: i, type: t })
-          )
-        );
+      case 'detail':
+        if (mountedKey === `${p.type}_${p.item.id}`) break;
+        await mountDetail(p.item, p.type);
         break;
-      }
+
+      case 'watch':
+        if (!currentViewel) await mountDetail({ id: +p.id }, p.type);
+        if (p.type === 'movie') openMoviePlayer({ id: +p.id });
+        else openEpisodePlayer(+p.id, +p.s || 1, +p.e || 1);
+        break;
 
       case 'browse': {
-        const { type } = payload;
-        window.location.hash = `#/browse/${type}`;
         const { BrowseView } = await import('./views/browse.js');
         mount(
-          await BrowseView(type, (item, t) => go('detail', { item, type: t }))
+          await BrowseView(p.type, (item, t) => go('detail', { item, type: t }))
         );
-        break;
-      }
-
-      case 'watch': {
-        const { type, id, s, e } = payload;
-        mount(
-          await DetailView(
-            { id: +id },
-            type,
-            () => go('home'),
-            (i, t) => go('detail', { item: i, type: t })
-          )
-        );
-        if (type === 'movie') {
-          openMoviePlayer({ id: +id });
-        } else {
-          openEpisodePlayer(+id, +s || 1, +e || 1);
-        }
         break;
       }
 
       case 'search':
-        if (!payload.query?.trim()) {
-          go('home');
-          break;
-        }
-        window.location.hash = `#/search/${encodeURIComponent(payload.query || '')}`;
         mount(
-          await SearchView(payload.query, (item, type) =>
+          await SearchView(p.query, (item, type) =>
             go('detail', { item, type })
           )
         );
         break;
 
       case 'library':
-        window.location.hash = '#/library';
         mount(LibraryView((item, type) => go('detail', { item, type })));
         break;
 
       case 'live':
-        window.location.hash = '#/live';
-        mount(await LiveView(() => go('home')));
+        mount(await LiveView(back));
         break;
     }
   } catch (err) {
@@ -193,70 +188,39 @@ async function go(page, payload = {}) {
   }
 }
 
-function handleHash() {
-  const hash = window.location.hash.replace(/^#\/?/, '');
+function route() {
+  const parts = window.location.hash.replace(/^#\/?/, '').split('/');
+  const [a, b, c, d, e] = parts;
 
-  const playerOpen = !!document.querySelector('.player-overlay');
-  if (playerOpen && !hash.includes('watch/')) {
-    closeExistingPlayer(true);
-  }
+  if (a !== 'watch') closeExistingPlayer(true);
 
-  if (!hash || hash === '/') {
-    go('home');
-    return;
+  if (!a) return render('home');
+  if (a === 'live') return render('live');
+  if (a === 'library') return render('library');
+  if (a === 'browse' && b) return render('browse', { type: b });
+  if (a === 'search') {
+    const query = decodeURIComponent(parts.slice(1).join('/')).trim();
+    return query ? render('search', { query }) : render('home');
   }
-  const parts = hash.split('/');
-  if (parts[0] === 'live') {
-    go('live');
-    return;
-  }
-  if (parts[0] === 'library') {
-    go('library');
-    return;
-  }
-  if (parts[0] === 'browse' && parts[1]) {
-    go('browse', { type: parts[1] });
-    return;
-  }
-  if (parts[0] === 'search') {
-    const query = decodeURIComponent(parts.slice(1).join('/') || '').trim();
-    if (query) {
-      go('search', { query });
-    } else {
-      go('home');
-    }
-    return;
-  }
-  if (parts[0] === 'watch') {
-    if (parts[1] === 'movie' && parts[2]) {
-      go('watch', { type: 'movie', id: parts[2] });
-      return;
-    }
-    if (parts[1] === 'tv' && parts[2] && parts[3] && parts[4]) {
-      go('watch', { type: 'tv', id: parts[2], s: parts[3], e: parts[4] });
-      return;
-    }
-  }
-  if ((parts[0] === 'movie' || parts[0] === 'tv') && parts[1]) {
-    go('detail', { item: { id: +parts[1] }, type: parts[0] });
-    return;
-  }
-  go('home');
+  if (a === 'watch' && b === 'movie' && c)
+    return render('watch', { type: 'movie', id: c });
+  if (a === 'watch' && b === 'tv' && c && d && e)
+    return render('watch', { type: 'tv', id: c, s: d, e });
+  if ((a === 'movie' || a === 'tv') && b)
+    return render('detail', {
+      item: itemCache.get(`${a}_${b}`) || { id: +b },
+      type: a,
+    });
+  render('home');
 }
 
-window.addEventListener('popstate', handleHash);
-window.addEventListener('hashchange', handleHash);
-
-document.getElementById('navHome')?.addEventListener('click', () => {
-  window.location.hash = '#/';
-  go('home');
-});
-document.getElementById('navLibrary')?.addEventListener('click', () => {
-  go('library');
-});
+window.addEventListener('hashchange', route);
+document.getElementById('navHome')?.addEventListener('click', () => go('home'));
+document
+  .getElementById('navLibrary')
+  ?.addEventListener('click', () => go('library'));
 document.querySelector('.logo')?.addEventListener('click', (e) => {
   e.preventDefault();
-  window.location.hash = '#/';
   go('home');
 });
 
@@ -297,20 +261,17 @@ searchClear?.addEventListener('click', (e) => {
     searchInput.focus();
   }
   searchClear.classList.remove('visible');
-  if (window.location.hash.includes('search')) {
-    go('home');
-  }
+  if (window.location.hash.includes('search')) go('home');
 });
 
 searchInput?.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    e.preventDefault();
     searchInput.value = '';
     searchInput.blur();
     nav.classList.remove('nav-searching');
     searchClear?.classList.remove('visible');
-    if (window.location.hash.includes('search')) {
-      go('home');
-    }
+    if (window.location.hash.includes('search')) go('home');
   }
 });
 
@@ -337,19 +298,20 @@ searchForm?.addEventListener('submit', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-
-  const playerOverlay = document.querySelector('.player-overlay');
-  if (playerOverlay) {
-    if (document.activeElement !== playerOverlay.querySelector('iframe')) {
-      closeExistingPlayer();
-    }
-    return;
-  }
-
-  if (window.location.hash !== '#/' && window.location.hash !== '') {
-    window.history.back();
-  }
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (document.querySelector('.player-overlay')) return;
+  if (window.location.hash !== '#/' && window.location.hash !== '') back();
 });
 
-handleHash();
+try {
+  if (!sessionStorage.getItem('zentro-seeded')) {
+    sessionStorage.setItem('zentro-seeded', '1');
+    const target = window.location.hash;
+    if (target && target !== '#/') {
+      window.history.replaceState(null, '', '#/');
+      window.history.pushState(null, '', target);
+    }
+  }
+} catch {}
+
+route();

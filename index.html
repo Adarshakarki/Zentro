@@ -1,73 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zentro</title>
-  <link rel="icon" href="assets/circlelogo.png" type="image/x-icon">
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="dns-prefetch" href="https://wsrv.nl">
-  
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/nav.css">
-  <link rel="stylesheet" href="css/hero.css">
-  <link rel="stylesheet" href="css/cards.css">
-  <link rel="stylesheet" href="css/detail.css">
-  <link rel="stylesheet" href="css/player.css">
-  <link rel="stylesheet" href="css/episodes.css">
-  <link rel="stylesheet" href="css/live.css">
-  <link rel="stylesheet" href="css/pages.css">
-  <link rel="stylesheet" href="css/responsive.css">
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zentro</title>
+    <link rel="icon" href="assets/circlelogo.png" type="image/x-icon" />
 
-  <nav id="mainNav">
-    <div class="nav-left">
-      <a class="logo" href="#/">
-        <img src="assets/logo.png" alt="Zentro" class="logo-img">
-      </a>
-    </div>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" />
+    <link rel="dns-prefetch" href="https://wsrv.nl" />
 
-    <form class="search-form" id="searchForm">
-      <div id="searchIcon" class="search-icon"></div>
-      <input type="text" id="searchInput" placeholder="Search movies &amp; shows…" autocomplete="off">
-      <div id="searchClear" class="search-clear"></div>
-    </form>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
 
-    <div class="nav-right">
-      <button class="nav-link active" id="navHome">Home</button>
-      <button class="nav-link" id="navLibrary">Library</button>
-      <div class="nav-browse-wrap" id="browseWrap">
-        <button class="nav-link nav-browse-btn" id="navBrowse">
-          Browse
-          <span data-icon="chevronDown" data-size="11"></span>
-        </button>
-        <div class="browse-dropdown" id="browseDropdown">
-          <button class="browse-item" data-go="movies">
-            <span data-icon="film" data-size="15"></span>
-            Movies
-          </button>
-          <button class="browse-item" data-go="series">
-            <span data-icon="tv" data-size="15"></span>
-            Series
-          </button>
-          <button class="browse-item" data-go="live">
-            <span data-icon="radio" data-size="15"></span>
-            Live TV
-          </button>
-        </div>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/nav.css" />
+    <link rel="stylesheet" href="css/hero.css" />
+    <link rel="stylesheet" href="css/cards.css" />
+    <link rel="stylesheet" href="css/detail.css" />
+    <link rel="stylesheet" href="css/player.css" />
+    <link rel="stylesheet" href="css/episodes.css" />
+    <link rel="stylesheet" href="css/live.css" />
+    <link rel="stylesheet" href="css/pages.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+  </head>
+  <body>
+    <nav id="mainNav">
+      <div class="nav-left">
+        <a class="logo" href="#/">
+          <img src="assets/logo.png" alt="Zentro" class="logo-img" />
+        </a>
       </div>
-      <a class="nav-link nav-vidphantom" href="https://vidphantom.com" target="_blank" rel="noopener">API <span data-icon="externalLink" data-size="10"></span></a>
-    </div>
-  </nav>
 
-  <main id="app"></main>
+      <form class="search-form" id="searchForm">
+        <div id="searchIcon" class="search-icon"></div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search movies &amp; shows…"
+          autocomplete="off"
+        />
+        <div id="searchClear" class="search-clear"></div>
+      </form>
 
-  <script type="module" src="js/app.js"></script>
-</body>
+      <div class="nav-right">
+        <button class="nav-link active" id="navHome">Home</button>
+        <button class="nav-link" id="navLibrary">Library</button>
+        <div class="nav-browse-wrap" id="browseWrap">
+          <button class="nav-link nav-browse-btn" id="navBrowse">
+            Browse
+            <span data-icon="chevronDown" data-size="11"></span>
+          </button>
+          <div class="browse-dropdown" id="browseDropdown">
+            <button class="browse-item" data-go="movies">
+              <span data-icon="film" data-size="15"></span>
+              Movies
+            </button>
+            <button class="browse-item" data-go="series">
+              <span data-icon="tv" data-size="15"></span>
+              Series
+            </button>
+            <button class="browse-item" data-go="live">
+              <span data-icon="radio" data-size="15"></span>
+              Live TV
+            </button>
+          </div>
+        </div>
+        <a
+          class="nav-link nav-vidy"
+          href="https://www.vidy.st"
+          target="_blank"
+          rel="noopener"
+          >API <span data-icon="externalLink" data-size="10"></span
+        ></a>
+      </div>
+    </nav>
+
+    <main id="app"></main>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
 </html>

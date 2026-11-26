@@ -3,7 +3,7 @@ import { img } from '../config.js';
 import { mk, Loader, Card, Empty } from '../components.js';
 import { icon } from '../icons.js';
 import { openMoviePlayer, openEpisodePlayer } from '../player.js';
-import { history, watchlist, progress } from '../storage.js';
+import { watchlist, progress } from '../storage.js';
 
 const wikiCache = new Map();
 
@@ -29,6 +29,7 @@ async function wikiPhoto(name) {
   }
 }
 
+// onBack: go back one step, onCard: open another title's detail page
 export async function DetailView(item, type, onBack, onCard) {
   const root = mk('div', 'detail-view');
   root.appendChild(Loader());
@@ -54,8 +55,7 @@ export async function DetailView(item, type, onBack, onCard) {
     const backdrop = img(d.backdrop_path, 'original');
     const logoUrl = getLogoUrl(d.images);
     const inWl = watchlist.has(item.id, type);
-
-    history.add(d, type);
+    const last = type === 'tv' ? progress.latestTv(d.id) : null;
 
     root.innerHTML = '';
 
@@ -106,7 +106,8 @@ export async function DetailView(item, type, onBack, onCard) {
 
     const acts = mk('div', 'detail-actions');
     const playBtn = mk('button', 'action-btn primary');
-    playBtn.innerHTML = `${icon('play', 16, { fill: 'currentColor', stroke: 'none' })} Play`;
+    const playLabel = last ? `Resume S${last.s} E${last.e}` : 'Play';
+    playBtn.innerHTML = `${icon('play', 16, { fill: 'currentColor', stroke: 'none' })} ${playLabel}`;
     acts.appendChild(playBtn);
 
     const wlBtn = mk('button', `action-btn ghost${inWl ? ' saved' : ''}`);
@@ -153,16 +154,22 @@ export async function DetailView(item, type, onBack, onCard) {
 
     if (type === 'tv') {
       const validSeasons = (d.seasons || []).filter((s) => s.season_number > 0);
-      playBtn.addEventListener('click', () => openEpisodePlayer(d.id, 1, 1));
+      playBtn.addEventListener('click', () =>
+        openEpisodePlayer(d.id, last?.s || 1, last?.e || 1, d)
+      );
 
       if (validSeasons.length) {
+        const startS = validSeasons.some((s) => s.season_number === last?.s)
+          ? last.s
+          : validSeasons[0].season_number;
+
         const epSection = mk('div', 'detail-episodes');
         epSection.appendChild(mk('h3', 'section-heading', 'Episodes'));
         const seasonRow = mk('div', 'season-row');
         validSeasons.forEach((s) => {
           const b = mk(
             'button',
-            `s-btn${s.season_number === 1 ? ' active' : ''}`,
+            `s-btn${s.season_number === startS ? ' active' : ''}`,
             `Season ${s.season_number}`
           );
           b.dataset.s = s.season_number;
@@ -184,12 +191,7 @@ export async function DetailView(item, type, onBack, onCard) {
             const sd = await api.season(item.id, n);
             epGrid.innerHTML = '';
             (sd.episodes || []).forEach((ep) => {
-              const epKey = progress.getKey(
-                item.id,
-                'tv',
-                n,
-                ep.episode_number
-              );
+              const epKey = progress.getKey(item.id, 'tv', n, ep.episode_number);
               const prog = progress.get(epKey);
               const epTitle = ep.name || `Episode ${ep.episode_number}`;
               const thumb = ep.still_path
@@ -216,13 +218,9 @@ export async function DetailView(item, type, onBack, onCard) {
                   ${overviewTxt ? `<div class="ep-overview">${overviewTxt}</div>` : ''}
                   ${prog ? `<span class="ep-time">${progress.label(epKey) || ''}</span>` : ''}
                 </div>`;
-              card.addEventListener('click', () => {
-                history.add(item, type, {
-                  season_number: n,
-                  episode_number: ep.episode_number,
-                });
-                openEpisodePlayer(item.id, n, ep.episode_number);
-              });
+              card.addEventListener('click', () =>
+                openEpisodePlayer(item.id, n, ep.episode_number, d)
+              );
               epGrid.appendChild(card);
             });
           } catch {
@@ -230,7 +228,7 @@ export async function DetailView(item, type, onBack, onCard) {
             epGrid.appendChild(Empty('Failed to load episodes'));
           }
         }
-        await loadSeason(1);
+        await loadSeason(startS);
       }
     }
 
@@ -270,9 +268,7 @@ export async function DetailView(item, type, onBack, onCard) {
         if (c.profile_path) return;
         const wikiUrl = await wikiPhoto(c.name);
         if (!wikiUrl) return;
-        const card = castGrid.querySelector(
-          `[data-name="${CSS.escape(c.name)}"]`
-        );
+        const card = castGrid.querySelector(`[data-name="${CSS.escape(c.name)}"]`);
         if (!card) return;
         const ph = card.querySelector('.cast-avatar-ph');
         if (ph) {
