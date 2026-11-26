@@ -9,7 +9,7 @@
 </div>
 
 A clean, fast streaming frontend for movies, TV series, and live TV.  
-Powered by [TMDB](https://www.themoviedb.org/) for metadata, [Vidphantom](https://vidphantom.com) for playback, and [iptv-org](https://github.com/iptv-org/iptv) for live channels.
+Powered by [TMDB](https://www.themoviedb.org/) for metadata, [Vidy](https://vidy.st) for playback, and [iptv-org](https://github.com/iptv-org/iptv) for live channels.
 
 ---
 
@@ -43,7 +43,7 @@ Powered by [TMDB](https://www.themoviedb.org/) for metadata, [Vidphantom](https:
 
 ## Disclaimer
 **Note:** Zentro is a frontend interface only. This project does not host, store, or distribute any media files.
-* Playback: Powered by the [Vidphantom API](https://vidphantom.com).
+* Playback: Powered by the [Vidy API](https://vidy.st).
 * Downloads: Handled via [Vidvault](https://vidvault.ru/).
 
 
